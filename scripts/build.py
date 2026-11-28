@@ -5,12 +5,17 @@ from academies_view import render_academies, A
 from players_view import render_players, P, L as PLAYER_LABELS
 from ldf_view import render_ldf, D as LDF
 from pathlib import Path
+from urllib.parse import urlsplit
+from xml.etree import ElementTree as ET
 root=Path(__file__).resolve().parents[1]
 out=root/'public'; out.mkdir(exist_ok=True)
 langs=json.loads((root/'data/translations.json').read_text()); sources=json.loads((root/'data/sources.json').read_text()); sponsor=json.loads((root/'data/sponsorship.json').read_text())
 assert sponsor['enabled'] is False and not sponsor['placements'] and not sponsor['affiliateLinks']
 sections=['','seleccion','liga','academias','fuentes','patrocinio']; base=os.getenv('SITE_URL','').rstrip('/')
-if base and not base.startswith('https://'): raise ValueError('HTTPS SITE_URL required')
+if base:
+ parsed=urlsplit(base)
+ if parsed.scheme!='https' or not parsed.hostname or parsed.netloc!=parsed.hostname or parsed.path or parsed.query or parsed.fragment:
+  raise ValueError('SITE_URL must be an HTTPS origin without a path, credentials or query')
 urls=[]
 for lang,t in langs.items():
  for i,section in list(enumerate(sections))+[(2,'liga/'+slug) for slug,name in LDF['clubs']]+[(0,'legionarios')]+[(0,'legionarios/'+p['id']) for p in P]+[(3,'academias/'+a['id']) for a in A]+[(0,'femenino')]:
@@ -60,5 +65,11 @@ for lang,t in langs.items():
   urls.append(base+path)
 (out/'index.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/es/"><a href="/es/">FútbolRadar RD</a></html>')
 (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n' if not base else 'User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')
-if base: (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+html.escape(u)+'</loc></url>' for u in urls)+'</urlset>')
+if base:
+ ns='http://www.sitemaps.org/schemas/sitemap/0.9'
+ ET.register_namespace('',ns)
+ sitemap=ET.Element('{'+ns+'}urlset')
+ for url in sorted(set(urls)):
+  ET.SubElement(ET.SubElement(sitemap,'{'+ns+'}url'),'{'+ns+'}loc').text=url
+ ET.ElementTree(sitemap).write(out/'sitemap.xml',encoding='utf-8',xml_declaration=True)
 elif (out/'sitemap.xml').exists(): (out/'sitemap.xml').unlink()
