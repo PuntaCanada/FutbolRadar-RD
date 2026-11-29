@@ -1,0 +1,27 @@
+name: Production SEO audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/*production_seo_audit*.py'
+      - '.github/workflows/production-seo-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/*production_seo_audit*.py'
+      - 'scripts/build.py'
+      - '.github/workflows/production-seo-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts -p test_production_seo_audit.py
+      - name: Inspect production without modifying it
+        run: |
+          python3 scripts/production_seo_audit.py > seo-audit.json
+          cat seo-audit.json
+          cat seo-audit.json >> "$GITHUB_STEP_SUMMARY"
