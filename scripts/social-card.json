@@ -1,0 +1,18 @@
+{
+  "slug": "futbolradar-rd",
+  "name": "FútbolRadar RD",
+  "headline": "El fútbol dominicano.\nToda su historia.",
+  "subtitle": "Selección · LDF · Jugadores · Academias",
+  "bg": "#152f52",
+  "accent": "#a8d8ff",
+  "mark": "FR",
+  "public": "public",
+  "image": "social-card.png",
+  "pages": [
+    "es/index.html",
+    "en/index.html",
+    "de/index.html",
+    "fr/index.html",
+    "it/index.html"
+  ]
+}
