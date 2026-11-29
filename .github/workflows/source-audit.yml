@@ -1,10 +1,14 @@
 name: Source audit
-on: [pull_request, workflow_dispatch]
+on:
+  schedule:
+    - cron: '43 6 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/probe.py
