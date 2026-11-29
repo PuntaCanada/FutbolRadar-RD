@@ -16,6 +16,13 @@ if base:
  parsed=urlsplit(base)
  if parsed.scheme!='https' or not parsed.hostname or parsed.netloc!=parsed.hostname or parsed.path or parsed.query or parsed.fragment:
   raise ValueError('SITE_URL must be an HTTPS origin without a path, credentials or query')
+
+def social_meta(title,description,url):
+ if not base:return ''
+ image=base+'/social-card.png'
+ tags={'og:type':'website','og:site_name':'FútbolRadar RD','og:title':html.unescape(title),'og:description':description,'og:url':url,'og:image':image,'og:image:type':'image/png','og:image:width':'1200','og:image:height':'630','og:image:alt':'FútbolRadar RD','twitter:card':'summary_large_image','twitter:title':html.unescape(title),'twitter:description':description,'twitter:image':image,'twitter:image:alt':'FútbolRadar RD'}
+ return ''.join('<meta '+('property' if k.startswith('og:') else 'name')+'="'+k+'" content="'+html.escape(v,quote=True)+'">' for k,v in tags.items())
+
 urls=[]
 for lang,t in langs.items():
  for i,section in list(enumerate(sections))+[(2,'liga/'+slug) for slug,name in LDF['clubs']]+[(0,'legionarios')]+[(0,'legionarios/'+p['id']) for p in P]+[(3,'academias/'+a['id']) for a in A]+[(0,'femenino')]:
@@ -61,7 +68,7 @@ for lang,t in langs.items():
    title=html.escape(player['name'] if player else PLAYER_LABELS[lang][0]); content=render_players(lang,player)
   if section=='femenino':
    title=html.escape(WOMEN_LABELS[lang][0]); content=render_women(lang)
-  (dest/'index.html').write_text(f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | FútbolRadar RD</title><meta name="description" content="{html.escape(t[6],quote=True)}">{canonical}{alternate}<link rel="stylesheet" href="/style.css"><script defer src="/theme.js"></script></head><body><header><a class="brand" href="/{lang}/">⚽ FútbolRadar <b>RD</b></a><div>{switch} <button id="theme" aria-label="Light / dark">◐</button></div></header><nav aria-label="{menu_label}">{nav}</nav><main><div class="hero"><p>FÚTBOLRADAR RD</p><h1>{title}</h1><p>{html.escape(t[6])}</p></div><section>{content}</section></main><footer>FútbolRadar RD · <a href="/{lang}/fuentes/">{html.escape(t[4])}</a></footer></body></html>',encoding='utf-8')
+  (dest/'index.html').write_text(f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | FútbolRadar RD</title><meta name="description" content="{html.escape(t[6],quote=True)}">{canonical}{alternate}{social_meta(title+' | FútbolRadar RD',t[6],base+path)}<link rel="stylesheet" href="/style.css"><script defer src="/theme.js"></script></head><body><header><a class="brand" href="/{lang}/">⚽ FútbolRadar <b>RD</b></a><div>{switch} <button id="theme" aria-label="Light / dark">◐</button></div></header><nav aria-label="{menu_label}">{nav}</nav><main><div class="hero"><p>FÚTBOLRADAR RD</p><h1>{title}</h1><p>{html.escape(t[6])}</p></div><section>{content}</section></main><footer>FútbolRadar RD · <a href="/{lang}/fuentes/">{html.escape(t[4])}</a></footer></body></html>',encoding='utf-8')
   urls.append(base+path)
 (out/'index.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/es/"><a href="/es/">FútbolRadar RD</a></html>')
 (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n' if not base else 'User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')
