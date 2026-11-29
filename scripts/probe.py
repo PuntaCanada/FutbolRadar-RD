@@ -62,7 +62,18 @@ def main():
  failed=False
  for url in feeds:
   try:
-   items,repairs=parse_feed(get(url))
+   with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'FutbolRadarRD source audit','Accept':'application/rss+xml, application/xml, text/xml;q=0.9'}),timeout=20) as response:
+    raw=response.read(20_000_001)
+    media=response.headers.get_content_type()
+    final=response.geturl()
+    print(url,'HTTP',response.status,'Content-Type',media,'final URL',final,flush=True)
+    if len(raw)>20_000_000:
+     raise ValueError('RSS response exceeds size limit')
+    if media in ('text/html','application/xhtml+xml') or re.match(rb'\s*(?:<!doctype\s+html|<html\b)',raw,re.I):
+     raise ValueError('Expected RSS/XML but received HTML; external source unavailable')
+    if urlsplit(final).hostname not in (urlsplit(url).hostname, urlsplit(url).hostname.removeprefix('www.')):
+     raise ValueError('Unexpected RSS redirect host')
+   items,repairs=parse_feed(raw)
    if repairs:
     print(f'WARNING {url}: repaired {repairs} bare XML ampersands; source remains malformed')
    print(url,'items',len(items),'latest',items[0].findtext('pubDate'))
