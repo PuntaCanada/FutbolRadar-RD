@@ -13,6 +13,7 @@ jobs:
         run: |
           sudo unshare --net -- python3 scripts/build.py
           sudo unshare --net -- python3 scripts/test.py
+          sudo unshare --net -- python3 scripts/test_seo.py
           git diff --exit-code -- data/national.json
       - run: pip install playwright
       - run: python3 -m playwright install --with-deps chromium
