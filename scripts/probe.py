@@ -84,4 +84,9 @@ def main():
  return int(failed)
 
 if __name__=='__main__':
- sys.exit(main())
+ if sys.argv[1:]==['--self-test']:
+  self_test()
+ elif not sys.argv[1:]:
+  sys.exit(main())
+ else:
+  sys.exit('Usage: probe.py [--self-test]')
