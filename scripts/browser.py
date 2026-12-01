@@ -20,6 +20,23 @@ try:
      response=page.goto('http://127.0.0.1:8765/'+lang+'/'+section)
      assert response.ok
      assert page.locator('html').get_attribute('lang')==lang
+     if not section:
+      up=page.locator('.back-to-top')
+      assert up.count()==1
+      page.emulate_media(reduced_motion='reduce')
+      page.evaluate("scrollTo({top:0,behavior:'instant'})")
+      assert not up.is_visible()
+      page.evaluate("document.body.style.minHeight=(innerHeight+1200)+'px'")
+      page.evaluate("scrollTo({top:500,behavior:'instant'})")
+      up.wait_for(state='visible')
+      assert up.get_attribute('aria-label')=={'es':'Volver arriba','de':'Nach oben','en':'Back to top','fr':'Retour en haut','it':'Torna in alto'}[lang]
+      first=up.bounding_box()
+      page.evaluate("scrollTo({top:900,behavior:'instant'})")
+      assert first==up.bounding_box()
+      up.click()
+      page.wait_for_function('scrollY===0')
+      up.wait_for(state='hidden')
+      page.evaluate("document.body.style.removeProperty('min-height')")
      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (size, page.url)
      assert page.locator('nav a').count()==8
      assert page.locator('nav').evaluate('(n)=>n.scrollWidth<=n.clientWidth')
