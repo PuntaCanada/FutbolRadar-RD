@@ -1,10 +1,21 @@
-import unittest,json
+import unittest,json,os
+from unittest.mock import patch, MagicMock
+from import_national import get
 from import_national import parse
 from national_integrity import validate_current, preserve, load
 from copy import deepcopy
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]
 class Tests(unittest.TestCase):
+ def test_import_auth(self):
+  with patch.dict(os.environ, {'GITHUB_TOKEN':'test-token'}), patch('urllib.request.urlopen') as open_url:
+   open_url.return_value.__enter__.return_value.read.return_value=b'fixture'
+   get('https://api.github.com/repos/martj42/international_results')
+   request=open_url.call_args.args[0]
+   self.assertEqual(request.unredirected_hdrs.get('Authorization'),'Bearer test-token')
+   self.assertNotIn('Authorization',request.headers)
+   get('https://raw.githubusercontent.com/martj42/international_results/rev/results.csv')
+   self.assertIsNone(open_url.call_args.args[0].get_header('Authorization'))
  def test_pages(self):
   for l in ['es','en','de','fr','it']:
    for s in ['', 'seleccion','liga','academias','fuentes','patrocinio']:

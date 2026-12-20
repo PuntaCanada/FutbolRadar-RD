@@ -18,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/import_national.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - id: change
         run: |
           if git diff --quiet -- data/national.json data/sources.json; then

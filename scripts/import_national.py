@@ -1,13 +1,23 @@
 """Fetch a pinned upstream snapshot; never publish partial or unchecked data."""
 import csv, io, json, hashlib, re, urllib.request, os
 from datetime import date
+from urllib.parse import urlsplit
 from pathlib import Path
 from national_integrity import preserve, load
 TEAM='Dominican Republic'
 UPSTREAM='https://github.com/martj42/international_results'
 ROOT=Path(__file__).resolve().parents[1]
 def get(url):
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'FutbolRadarRD'}),timeout=30) as r:
+ headers={'User-Agent':'FutbolRadarRD'}
+ # The existing Actions token is used only for the fixed GitHub API origin.
+ # Never send it to the raw CSV host or forward it to a redirected request.
+ token=os.environ.get('GITHUB_TOKEN')
+ if token and urlsplit(url).scheme=='https' and urlsplit(url).netloc=='api.github.com':
+  request=urllib.request.Request(url,headers=headers)
+  request.add_unredirected_header('Authorization','Bearer '+token)
+ else:
+  request=urllib.request.Request(url,headers=headers)
+ with urllib.request.urlopen(request,timeout=30) as r:
   data=r.read(30_000_001)
   if len(data)>30_000_000: raise ValueError('oversize')
   return data

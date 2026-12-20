@@ -20,10 +20,18 @@ class SEO(unittest.TestCase):
             urls=[x.text for x in root.findall(NS+'url/'+NS+'loc')]
             self.assertGreater(len(urls),30)
             self.assertEqual(len(urls),len(set(urls)))
+            titles=set()
             for url in urls:
                 self.assertTrue(url.startswith(HOST+'/'))
                 page=OUT/url[len(HOST):].strip('/')/'index.html'
-                self.assertIn('rel="canonical" href="'+url+'"',page.read_text(encoding='utf-8'))
+                text=page.read_text(encoding='utf-8')
+                self.assertIn('rel="canonical" href="'+url+'"',text)
+                self.assertIn('hreflang="x-default"',text)
+                title=text.split('<title>',1)[1].split('</title>',1)[0]
+                self.assertNotIn(title,titles)
+                titles.add(title)
+                self.assertIn('name="description"',text)
+                self.assertNotIn('FútbolRadar RD | FútbolRadar RD',title)
             self.assertIn('Sitemap: '+HOST+'/sitemap.xml',(OUT/'robots.txt').read_text())
         finally:
             build('')
