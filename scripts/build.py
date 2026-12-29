@@ -17,6 +17,14 @@ if base:
  if parsed.scheme!='https' or not parsed.hostname or parsed.netloc!=parsed.hostname or parsed.path or parsed.query or parsed.fragment:
   raise ValueError('SITE_URL must be an HTTPS origin without a path, credentials or query')
 
+# Only the explicitly approved public production origin receives the RUM allowance.
+analytics_enabled = base == 'https://futbolradar-rd.pages.dev'
+analytics_labels = {"es":"Privacidad","en":"Privacy","de":"Datenschutz","fr":"Confidentialité","it":"Privacy"}
+analytics_notes = {"es":"Cloudflare Web Analytics mide visitas y rendimiento de las páginas públicas para estadísticas agregadas.","en":"Cloudflare Web Analytics measures public page visits and performance for aggregate statistics.","de":"Cloudflare Web Analytics misst Besuche und Leistungsdaten öffentlicher Seiten für aggregierte Statistiken.","fr":"Cloudflare Web Analytics mesure les visites et les performances des pages publiques pour des statistiques agrégées.","it":"Cloudflare Web Analytics misura le visite e le prestazioni delle pagine pubbliche per statistiche aggregate."}
+(out/'_headers').write_text("/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum; object-src 'none'; frame-ancestors 'none'; base-uri 'none'\n" if analytics_enabled else "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'\n", encoding='utf-8')
+def analytics_notice(lang):
+ return ('<p class="analytics-info">'+html.escape(analytics_notes[lang])+' <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">'+html.escape(analytics_labels[lang])+'</a>.</p>') if analytics_enabled else ''
+
 def social_meta(title,description,url):
  if not base:return ''
  image=base+'/social-card.png'
@@ -80,7 +88,7 @@ for lang,t in langs.items():
   alternate+=f'<link rel="alternate" hreflang="x-default" href="{base}/es/{section+"/" if section else ""}">' if base else ''
   page_title=html.escape(seo_title)+' | FútbolRadar RD'
   if '/' not in section: title=html.escape(m[n])
-  (dest/'index.html').write_text(f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{page_title}</title><meta name="description" content="{html.escape(description,quote=True)}">{canonical}{alternate}{social_meta(page_title,description,base+path)}<link rel="stylesheet" href="/style.css"><script defer src="/theme.js"></script></head><body><header><a class="brand" href="/{lang}/">⚽ FútbolRadar <b>RD</b></a><div>{switch} <button id="theme" aria-label="Light / dark">◐</button></div></header><nav aria-label="{menu_label}">{nav}</nav><main><div class="hero"><p>FÚTBOLRADAR RD</p><h1>{title}</h1><p>{html.escape(description)}</p></div><section>{content}</section></main><footer>FútbolRadar RD · <a href="/{lang}/fuentes/">{html.escape(t[4])}</a></footer></body></html>',encoding='utf-8')
+  (dest/'index.html').write_text(f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{page_title}</title><meta name="description" content="{html.escape(description,quote=True)}">{canonical}{alternate}{social_meta(page_title,description,base+path)}<link rel="stylesheet" href="/style.css"><script defer src="/theme.js"></script></head><body><header><a class="brand" href="/{lang}/">⚽ FútbolRadar <b>RD</b></a><div>{switch} <button id="theme" aria-label="Light / dark">◐</button></div></header><nav aria-label="{menu_label}">{nav}</nav><main><div class="hero"><p>FÚTBOLRADAR RD</p><h1>{title}</h1><p>{html.escape(description)}</p></div><section>{content}</section></main><footer>FútbolRadar RD · <a href="/{lang}/fuentes/">{html.escape(t[4])}</a>{analytics_notice(lang)}</footer></body></html>',encoding='utf-8')
   urls.append(base+path)
 (out/'index.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/es/"><a href="/es/">FútbolRadar RD</a></html>')
 (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n' if not base else 'User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')
