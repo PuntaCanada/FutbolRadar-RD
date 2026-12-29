@@ -20,6 +20,16 @@ class Tests(unittest.TestCase):
   for l in ['es','en','de','fr','it']:
    for s in ['', 'seleccion','liga','academias','fuentes','patrocinio']:
     text=(p/'public'/l/s/'index.html').read_text();self.assertIn(f'lang="{l}"',text);self.assertIn('/theme.js',text);self.assertNotIn('affiliate_id=',text)
+ def test_analytics_scope(self):
+  # The same suite supports both local noindex builds and production builds.
+  header=(p/'public/_headers').read_text()
+  page=(p/'public/de/index.html').read_text()
+  production='href="https://futbolradar-rd.pages.dev/de/"' in page
+  self.assertEqual('https://static.cloudflareinsights.com/beacon.min.js' in header,production)
+  self.assertEqual('https://cloudflareinsights.com/cdn-cgi/rum' in header,production)
+  self.assertEqual('class="analytics-info"' in page,production)
+  self.assertNotIn("'unsafe-inline'",header)
+  self.assertIn('name="robots" content="noindex"',(p/'public/index.html').read_text())
  def test_sponsor(self):
   s=json.loads((p/'data/sponsorship.json').read_text());self.assertFalse(s['enabled']);self.assertFalse(s['affiliateLinks']);self.assertEqual(s['placements'],[]);self.assertIn('youth',s['excludedSections'])
  def test_sources(self):
